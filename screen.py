@@ -143,16 +143,80 @@ class ChooseModeScreen(Screen):
 
     def choose_human(self):
         """ Callback for human button. """
-        print('You chose human')
+        pass
 
     def choose_random(self):
         """ Callback for choose_random button. """
-        print('You chose random')
+        self.app.active_screen = ChooseColorScreen(self.app, self.selected_game, 'random')
 
     def choose_mcts(self):
         """ Callback for mcts_button."""
-        print('You chose mcts')
+        self.app.active_screen = ChooseColorScreen(self.app, self.selected_game, 'mcts')
 
     def choose_back(self):
         """ Callback for back button. """
         self.app.active_screen = MainMenuScreen(self.app)
+
+
+class ChooseColorScreen(Screen):
+    """ This class represents the screen where you can choose your color (red or black)"""
+
+    def __init__(self, app, selected_game, selected_ai):
+        super().__init__(app)
+        self.font = pygame.font.Font(None, 80)
+        self.text = self.font.render('Choose your color: ', True, 'black')
+        self.text_rect = self.text.get_rect(center=(1250, 200))
+        self.selected_game = selected_game  # remembers what game you picked the screen before
+        self.selected_ai = selected_ai # remembers which AI you picked
+        self.buttons = [
+            Button(
+                text='Red',
+                pos=(1000, 300),
+                size=(440, 100),
+                callback=self.choose_red,
+                font=pygame.font.Font(None, 60),
+                bg_color='red'
+            ),
+            Button(
+                text='Black',
+                pos=(1000, 450),
+                size=(440, 100),
+                callback=self.choose_black,
+                font=pygame.font.Font(None, 60),
+                bg_color='gray42'
+            ),
+            Button(
+                text='Back',
+                pos=(1000, 600),
+                size=(440, 100),
+                callback=self.choose_back,
+                font=pygame.font.Font(None, 60)
+            )
+        ]
+
+    def draw(self, screen):
+        """ For description see super class. """
+        # Background
+        screen.fill('grey')
+        # Menu text
+        screen.blit(self.text, self.text_rect)
+        for button in self.buttons:
+            button.draw(screen)
+
+    def handle_event(self, event):
+        """ Passes the event to all clickable objects in the screen. The objects themselves check if
+                 they were clicked"""
+        for button in self.buttons:
+            button.handle_event(event)
+
+    def choose_red(self):
+        """ Callback for choose red button. """
+        pass
+
+    def choose_black(self):
+        """ Callback for choose black button. """
+        pass
+
+    def choose_back(self):
+        """ Callback for choose back button. """
+        self.app.active_screen = ChooseModeScreen(self.app, self.selected_game)
