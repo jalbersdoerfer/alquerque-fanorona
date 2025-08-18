@@ -1,5 +1,5 @@
 import pygame
-import mainMenuScreen
+from screen import MainMenuScreen
 
 class GameApp:
     """ This class initiates pygame and handles active screens and the game loop """
@@ -10,7 +10,7 @@ class GameApp:
         self.screen = pygame.display.set_mode((2500,1200))
         pygame.display.set_caption('Alquerque/Fanorona')
         # The visible screen gets stored in this variable. The starting screen is the main screen
-        self.active_screen = mainMenuScreen.MainMenuScreen(self)
+        self.active_screen = MainMenuScreen(self)
 
     def run(self):
         """ The main game loop. Runs as long as the program is open. """
