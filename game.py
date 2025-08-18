@@ -15,25 +15,19 @@ class GameApp:
     def run(self):
         """ The main game loop. Runs as long as the program is open. """
         while True:
-
             # 1. Handle events
             for event in pygame.event.get():
                 # If window gets closed -> end pygame and leaf the loop
                 if event.type == pygame.QUIT:
                     pygame.quit()
                     return
-
                 # Otherwise give the event to the current screen
                 self.active_screen.handle_event(event)
-
             # 2. Update logic
             self.active_screen.update()
-
             # 3. Draw everything new on the screen
             self.active_screen.draw(self.screen)
-
             # show screen
             pygame.display.update()
-
             # max 60 fps
             self.clock.tick(60)
