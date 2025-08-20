@@ -155,11 +155,11 @@ class ChooseModeScreen(Screen):
 
     def choose_random(self):
         """ Callback for choose_random button. """
-        self.app.active_screen = ChooseColorScreen(self.app, self.selected_game, 'random')
+        self.app.active_screen = ChooseColorScreen(self.app, self.selected_game, 'Random-AI')
 
     def choose_mcts(self):
         """ Callback for mcts_button."""
-        self.app.active_screen = ChooseColorScreen(self.app, self.selected_game, 'mcts')
+        self.app.active_screen = ChooseColorScreen(self.app, self.selected_game, 'MCTS-AI')
 
     def choose_back(self):
         """ Callback for back button. """
@@ -219,11 +219,28 @@ class ChooseColorScreen(Screen):
 
     def choose_red(self):
         """ Callback for choose red button. """
-        pass
+        # Create Players
+        player1 = Player('Human')
+        player2 = Player(self.selected_ai)
+        if self.selected_game == 'alq':
+            self.app.active_screen = AlqScreen(self.app, player1, player2,
+                                               'chooseColor', self.selected_ai)
+        else:
+            self.app.active_screen = FanScreen(self.app, player1, player2,
+                                               'chooseColor', self.selected_ai)
+
 
     def choose_black(self):
         """ Callback for choose black button. """
-        pass
+        # Create Players
+        player1 = Player(self.selected_ai)
+        player2 = Player('Human')
+        if self.selected_game == 'alq':
+            self.app.active_screen = AlqScreen(self.app, player1, player2,
+                                               'chooseColor', self.selected_ai)
+        else:
+            self.app.active_screen = FanScreen(self.app, player1, player2,
+                                               'chooseColor', self.selected_ai)
 
     def choose_back(self):
         """ Callback for choose back button. """
