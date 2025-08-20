@@ -1,5 +1,3 @@
-import pygame
-
 class Text:
     """ This is the default class for text . """
 
