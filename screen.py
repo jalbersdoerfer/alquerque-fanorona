@@ -1,6 +1,7 @@
 import pygame
 from button import Button
 from player import Player
+from text import Text
 
 
 def quit_game():
@@ -147,7 +148,10 @@ class ChooseModeScreen(Screen):
         # Create Players for the game
         player1 = Player('Human')
         player2 = Player('Human')
-        self.app.active_screen = AlqScreen(self.app, player1, player2, 'chooseMode', 'human')
+        if self.selected_game == 'alq':
+            self.app.active_screen = AlqScreen(self.app, player1, player2, 'chooseMode', 'human')
+        else:
+            self.app.active_screen = FanScreen(self.app, player1, player2, 'chooseMode', 'human')
 
     def choose_random(self):
         """ Callback for choose_random button. """
@@ -238,24 +242,52 @@ class AlqScreen(Screen):
         self.opponent = opponent
         # Font
         self.font = pygame.font.Font(None, 75)
+        self.text_font = pygame.font.Font(None, 25)
         # Board surface
         self.board_surface = pygame.image.load('./pictures/AlquerqueBoard.png').convert_alpha()
         # Player texts
         self.player1_text = self.font.render('P1: ' + player1.player_type, True, 'black')
-        self.player1_text_rect = self.player1_text.get_rect(center=(1200, 1000))
         self.player2_text = self.font.render('P2: ' + player2.player_type, True , 'black')
-        self.player2_text_rect = self.player2_text.get_rect(center=(1200, 150))
+        # Help Box Text
+        self.help_box_text = [
+            Text('Rules:',
+                 True, 'red', (1800,50), self.text_font),
+            Text('-> Red begins',
+                 True, 'black', (1800,100), self.text_font),
+            Text('-> You have to move every round',
+                 True, 'black', (1800, 150), self.text_font),
+            Text('-> You can only move along a black line to the next free node',
+                 True, 'black', (1800, 200), self.text_font),
+            Text('-> You can capture a piece by moving straight over it to the free node behind',
+                 True, 'black', (1800, 250), self.text_font),
+            Text('-> You have to capture a piece if possible',
+                 True, 'black', (1800, 300), self.text_font),
+            Text('   (you have to capture multiple enemy pieces with one stone if possible)',
+                 True, 'black', (1800, 350), self.text_font),
+            Text('-> You win if you capture all the enemy pieces ',
+                 True, 'black', (1800, 400), self.text_font),
+            Text('How to play:',
+                 True, 'red', (1800, 450), self.text_font),
+            Text('1. Click on the piece you want to move',
+                 True, 'black', (1800, 500), self.text_font),
+            Text('2. Click on every field along your path',
+                 True, 'black', (1800, 550), self.text_font),
+            Text('3. Click the move button to execute the move',
+                 True, 'black', (1800, 600), self.text_font),
+        ]
+
+
         # Buttons
         self.buttons = [
             Button(
-                text='new game',
+                text='New Game',
                 pos=(1200, 700),
                 size=(440, 100),
                 callback=self.new_game,
                 font=pygame.font.Font(None, 60),
             ),
             Button(
-                text='move',
+                text='Move',
                 pos=(1200, 500),
                 size=(440, 100),
                 callback=self.login_move,
@@ -282,35 +314,10 @@ class AlqScreen(Screen):
         # Buttons
         for button in self.buttons:
             button.draw(screen)
-        # Help box
-        myFont = pygame.font.Font(None, 25)
-        helpText1 = myFont.render('Rules:', True, 'red')
-        helpText2 = myFont.render('-> Red begins', True, 'black')
-        helpText3 = myFont.render('-> You have to move every round', True, 'black')
-        helpText4 = myFont.render('-> You can only move along a black line to the next free node', True, 'black')
-        helpText5 = myFont.render('-> You can capture a piece by moving straight over it to the free node behind ',
-                                  True, 'black')
-        helpText6 = myFont.render('-> You have to capture a piece if possible', True, 'black')
-        helpText7 = myFont.render('   (you have to capture multiple enemy pieces with one stone if possible)', True,
-                                  'black')
-        helpText8 = myFont.render('-> You win if you capture all the enemy pieces', True, 'black')
-        helpText9 = myFont.render('How to play:', True, 'red')
-        helpText10 = myFont.render('1. Click on the piece you want to move', True, 'black')
-        helpText11 = myFont.render('2. Click on every field along your path', True, 'black')
-        helpText12 = myFont.render('3. Click the move button to execute the move', True, 'black')
-
-        screen.blit(helpText1, (1800, 50))
-        screen.blit(helpText2, (1800, 100))
-        screen.blit(helpText3, (1800, 150))
-        screen.blit(helpText4, (1800, 200))
-        screen.blit(helpText5, (1800, 250))
-        screen.blit(helpText6, (1800, 300))
-        screen.blit(helpText7, (1800, 350))
-        screen.blit(helpText8, (1800, 400))
-        screen.blit(helpText9, (1800, 450))
-        screen.blit(helpText10, (1800, 500))
-        screen.blit(helpText11, (1800, 550))
-        screen.blit(helpText12, (1800, 600))
+        # Draw help box text
+        for text in self.help_box_text:
+            text.draw(screen)
+        # Draw blue rectangle around the help box
         pygame.draw.rect(screen, 'blue', (1780, 30, 660, 600), 2)
 
     def handle_event(self, event):
@@ -334,3 +341,178 @@ class AlqScreen(Screen):
         else:
             self.app.active_screen = ChooseColorScreen(self.app, 'alq', self.opponent)
 
+
+class FanScreen(Screen):
+    """ This class represents the screen where you can play Fanorona. """
+
+    def __init__(self, app, player1, player2, previous_screen, opponent):
+        super().__init__(app)
+        self.player1 = player1
+        self.player2 = player2
+        # Variables for back button
+        self.previous_screen = previous_screen
+        self.opponent = opponent
+        # Font
+        self.font = pygame.font.Font(None, 75)
+        # Board surface
+        self.board_surface = pygame.image.load('./pictures/FanoronaBoard.png').convert_alpha()
+        # Player texts
+        self.player1_text = self.font.render('P1: ' + player1.player_type, True, 'black')
+        self.player2_text = self.font.render('P2: ' + player2.player_type, True , 'black')
+        # Buttons
+        self.buttons = [
+            Button(
+                text='new game',
+                pos=(2050, 300),
+                size=(400, 100),
+                callback=self.new_game,
+                font=pygame.font.Font(None, 60),
+            ),
+            Button(
+                text='move',
+                pos=(2050, 425),
+                size=(400, 100),
+                callback=self.login_move,
+                font=pygame.font.Font(None, 60),
+            ),
+            Button(
+                text='done',
+                pos=(2050, 550),
+                size=(400, 100),
+                callback=self.end_turn,
+                font=pygame.font.Font(None, 60)
+            ),
+            Button(
+                text='help',
+                pos=(2050, 675),
+                size=(400, 100),
+                callback=self.help_box,
+                font=pygame.font.Font(None, 60)
+            ),
+            Button(
+                text='back',
+                pos=(2050, 800),
+                size=(400, 100),
+                callback=self.back,
+                font=pygame.font.Font(None, 60)
+            )
+        ]
+
+    def draw(self, screen):
+        """ For description see super class. """
+        # Background
+        screen.fill('grey')
+        # Board surface
+        screen.blit(self.board_surface, (50, 105))
+        # Player texts
+        screen.blit(self.player1_text, (2010,1000))
+        screen.blit(self.player2_text, (2010, 150))
+        # Buttons
+        for button in self.buttons:
+            button.draw(screen)
+
+    def handle_event(self, event):
+        """ Passes the event to all the clickable objects on the screen. """
+        # Buttons
+        for button in self.buttons:
+            button.handle_event(event)
+
+    def new_game(self):
+        """ Callback for new game button. """
+        pass
+
+    def login_move(self):
+        """ Callback for move button. """
+        pass
+
+    def end_turn(self):
+        """ Callback for done button. """
+        pass
+
+    def help_box(self):
+        """ Callback for help button. Current issue is that if you press this button in the middle of
+        a game than you loose the game. After going back your at the start screen again. This will be fixed later"""
+        self.app.active_screen = FanoronaHelpScreen(self.app, self.player1, self.player2,
+                                                    self.previous_screen, self.opponent)
+
+    def back(self):
+        """ Callback for back button. """
+        if self.previous_screen == 'chooseMode':
+            self.app.active_screen = ChooseModeScreen(self.app, 'fan')
+        else:
+            self.app.active_screen = ChooseColorScreen(self.app, 'fan', self.opponent)
+
+
+class FanoronaHelpScreen(Screen):
+    """ This class represents the help window for the fanorona game. """
+
+    def __init__(self, app, player1, player2, previous_screen, opponent):
+        super().__init__(app)
+        # Remember variables of the screen before
+        self.player1 = player1
+        self.player2 = player2
+        self.previous_screen = previous_screen
+        self.opponent = opponent
+        # Font
+        self.font = pygame.font.Font(None, 30)
+        # OK button
+        self.ok_button = Button(
+            text='OK',
+            pos=(1050, 950),
+            size=(400, 100),
+            callback=self.ok,
+            font=pygame.font.Font(None, 60)
+        )
+        # Text
+        self.page_text = [
+            Text('Rules:',
+                 True, 'red', (800,150), self.font),
+            Text('-> Red begins',
+                 True, 'black', (800, 200), self.font),
+            Text('-> You have to move every round',
+                 True, 'black', (800, 250), self.font),
+            Text('-> You can only move along a black line to the next free node',
+                 True, 'black', (800, 300), self.font),
+            Text('-> You can capture a piece by moving towards it or away from it, but not both',
+                 True, 'black', (800, 350), self.font),
+            Text('-> All the enemy pieces in this line will then be removed',
+                 True, 'black', (800, 400), self.font),
+            Text('-> You have to capture a piece if possible',
+                 True, 'black', (800, 450), self.font),
+            Text('-> You can go on capturing if you leave the line and move to a node you didn\'t  visit before',
+                 True, 'black', (800, 500), self.font),
+            Text('-> You win if you capture all the enemy pieces ',
+                 True, 'black', (800, 550), self.font),
+            Text('How to play:',
+                 True, 'red', (800, 600), self.font),
+            Text('1. Click on the piece you want to move',
+                 True, 'black', (800, 650), self.font),
+            Text('2. Click on the target field',
+                 True, 'black', (800, 700), self.font),
+            Text('3. Click on the pieces you want to remove',
+                 True, 'black', (800, 750), self.font),
+            Text('4. Click the move button to execute the move',
+                 True, 'black', (800, 800), self.font),
+            Text('5. You can go on capturing according to the rules. If you are done click the done button '
+                 'to end your turn',
+                 True, 'black', (800, 850), self.font),
+        ]
+
+    def draw(self, screen):
+        """ For description see super class. """
+        # Background
+        screen.fill('grey')
+        # Buttons
+        self.ok_button.draw(screen)
+        # Text
+        for text in self.page_text:
+            text.draw(screen)
+
+    def handle_event(self, event):
+        """ Passes the event to all the clickable objects on the screen. """
+        # Button
+        self.ok_button.handle_event(event)
+
+    def ok(self):
+        """ Callback function for ok button. """
+        self.app.active_screen = FanScreen(self.app, self.player1, self.player2, self.previous_screen, self.opponent)
