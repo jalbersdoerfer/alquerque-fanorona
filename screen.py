@@ -292,8 +292,6 @@ class AlqScreen(Screen):
             Text('3. Click the move button to execute the move',
                  True, 'black', (1800, 600), self.text_font),
         ]
-
-
         # Buttons
         self.buttons = [
             Button(
@@ -318,6 +316,15 @@ class AlqScreen(Screen):
                 font=pygame.font.Font(None, 60)
             )
         ]
+        # Coordinates of the board cells
+        self.board_coordinates = [(150, 150), (370, 150), (600, 150), (825, 150), (1050, 150),
+                               (150, 370), (370, 370), (600, 370), (825, 370), (1050, 370),
+                               (150, 600), (370, 600), (600, 600), (825, 600), (1050, 600),
+                               (150, 830), (370, 830), (600, 830), (825, 830), (1050, 830),
+                               (150, 1060), (370, 1060), (600, 1060), (825, 1060), (1050, 1060)]
+        # Create the board rectangles: i[0]-50 and i[1]-50 makes sure the coordinates represent the center
+        self.board_rectangles = [pygame.Rect(i[0]-50, i[1]-50, 100,100) for i in self.board_coordinates]
+
 
     def draw(self, screen):
         """ For description see super class. """
@@ -414,6 +421,20 @@ class FanScreen(Screen):
                 font=pygame.font.Font(None, 60)
             )
         ]
+        # Coordinates of the board cells
+        self.board_coordinates = [(80, 150), (310, 150), (540, 150), (770, 150), (1005, 150), (1235, 150), (1465, 150),
+                              (1695, 150), (1930, 150),
+                              (80, 370), (310, 370), (540, 370), (770, 370), (1005, 370), (1235, 370), (1465, 370),
+                              (1695, 370), (1930, 370),
+                              (80, 600), (310, 600), (540, 600), (770, 600), (1005, 600), (1235, 600), (1465, 600),
+                              (1695, 600), (1930, 600),
+                              (80, 830), (310, 830), (540, 830), (770, 830), (1005, 830), (1235, 830), (1465, 830),
+                              (1695, 830), (1930, 830),
+                              (80, 1060), (310, 1060), (540, 1060), (770, 1060), (1005, 1060), (1235, 1060),
+                              (1465, 1060), (1695, 1060), (1930, 1060)]
+        # Create the board rectangles: i[0]-50 and i[1]-50 makes sure the coordinates represent the center
+        self.board_rectangles = [pygame.Rect(i[0] - 50, i[1] - 50, 100, 100) for i in self.board_coordinates]
+
 
     def draw(self, screen):
         """ For description see super class. """
