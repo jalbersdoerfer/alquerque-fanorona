@@ -1,9 +1,5 @@
 import pygame
-import ai
-import alquerque
-import fanorona
-import fanorona as fan
-import alquerqueView as alqView
+from oldCode import ai, alquerque, alquerqueView as alqView, fanorona, fanorona as fan
 
 board_coordinates_fanorona = [(80, 150), (310, 150), (540, 150), (770, 150), (1005, 150), (1235, 150), (1465, 150),
                               (1695, 150), (1930, 150),

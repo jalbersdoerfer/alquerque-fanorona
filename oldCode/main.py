@@ -1,9 +1,7 @@
 import asyncio
 import pygame
 
-
-import alquerqueView as alqView
-import fanoronaView as fanView
+from oldCode import alquerqueView as alqView, fanoronaView as fanView
 from sys import exit
 
 
@@ -59,8 +57,8 @@ async def main():
     help_font = pygame.font.Font(None, 50)
 
     # Regular Surfaces
-    board_surface_alquerque = pygame.image.load('pictures/AlquerqueBoard.png').convert_alpha()
-    board_surface_fanorona = pygame.image.load('pictures/FanoronaBoard.png').convert_alpha()
+    board_surface_alquerque = pygame.image.load('../pictures/AlquerqueBoard.png').convert_alpha()
+    board_surface_fanorona = pygame.image.load('../pictures/FanoronaBoard.png').convert_alpha()
     text_surface_NewGame = my_font.render('New Game', True, 'Black')
     newGame_rect_alq = text_surface_NewGame.get_rect(topleft=(1200, 700))
     newGame_rect_fan = text_surface_NewGame.get_rect(topleft=(2100, 700))

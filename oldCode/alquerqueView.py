@@ -1,6 +1,5 @@
 import pygame
-import alquerque as alq
-import ai
+from oldCode import ai, alquerque as alq
 
 board_coordinates_alquerque = [(150, 150), (370, 150), (600, 150), (825, 150), (1050, 150),
                                (150, 370), (370, 370), (600, 370), (825, 370), (1050, 370),
