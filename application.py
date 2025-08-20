@@ -1,5 +1,5 @@
 import pygame
-from screen import MainMenuScreen
+from view import MainMenuScreen
 
 class GameApp:
     """ This class initiates pygame and handles active screens and the game loop """
