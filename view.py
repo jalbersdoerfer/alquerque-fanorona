@@ -1,7 +1,9 @@
 import pygame
 from button import Button
+from fanorona import GameFanorona
 from player import Player
 from text import Text
+from alquerque import GameAlquerque
 
 
 def quit_game():
@@ -324,6 +326,8 @@ class AlqScreen(Screen):
                                (150, 1060), (370, 1060), (600, 1060), (825, 1060), (1050, 1060)]
         # Create the board rectangles: i[0]-50 and i[1]-50 makes sure the coordinates represent the center
         self.board_rectangles = [pygame.Rect(i[0]-50, i[1]-50, 100,100) for i in self.board_coordinates]
+        # Variable for tracking if there is a game at the moment (None by default)
+        self.game = None
 
 
     def draw(self, screen):
@@ -343,6 +347,19 @@ class AlqScreen(Screen):
             text.draw(screen)
         # Draw blue rectangle around the help box
         pygame.draw.rect(screen, 'blue', (1780, 30, 660, 600), 2)
+        # If there is a game draw the player rectangle and the current board
+        if not (self.game is None):
+            # Draw player rectangle
+            if self.game.current_player == self.player1:
+                pygame.draw.rect(screen, 'green', self.player1_text.get_rect(topleft=(1200,1000)),3)
+            else:
+                pygame.draw.rect(screen, 'green', self.player1_text.get_rect(topleft=(1200,150)), 3)
+            # Draw board
+            for i in range(len(self.board_coordinates)):
+                if self.game.current_board[i] == -1:
+                    pygame.draw.circle(screen, 'black', self.board_coordinates[i], 60)
+                elif self.game.current_board[i] == 1:
+                    pygame.draw.circle(screen, 'brown', self.board_coordinates[i], 60)
 
     def handle_event(self, event):
         """ Passes the event to all the clickable objects on the screen. """
@@ -352,7 +369,7 @@ class AlqScreen(Screen):
 
     def new_game(self):
         """ Callback for new game button. """
-        pass
+        self.game = GameAlquerque(self.player1, self.player2)
 
     def login_move(self):
         """ Callback for move button. """
@@ -369,7 +386,7 @@ class AlqScreen(Screen):
 class FanScreen(Screen):
     """ This class represents the screen where you can play Fanorona. """
 
-    def __init__(self, app, player1, player2, previous_screen, opponent):
+    def __init__(self, app, player1, player2, previous_screen, opponent, game = None):
         super().__init__(app)
         self.player1 = player1
         self.player2 = player2
@@ -434,6 +451,7 @@ class FanScreen(Screen):
                               (1465, 1060), (1695, 1060), (1930, 1060)]
         # Create the board rectangles: i[0]-50 and i[1]-50 makes sure the coordinates represent the center
         self.board_rectangles = [pygame.Rect(i[0] - 50, i[1] - 50, 100, 100) for i in self.board_coordinates]
+        self.game = game
 
 
     def draw(self, screen):
@@ -448,6 +466,19 @@ class FanScreen(Screen):
         # Buttons
         for button in self.buttons:
             button.draw(screen)
+        # If there is a game draw the player rectangle and the current board
+        if not (self.game is None):
+            # Draw player rectangle
+            if self.game.current_player == self.player1:
+                pygame.draw.rect(screen, 'green', self.player1_text.get_rect(topleft=(2010, 1000)), 3)
+            else:
+                pygame.draw.rect(screen, 'green', self.player1_text.get_rect(topleft=(2010, 150)), 3)
+            # Draw board
+            for i in range(len(self.board_coordinates)):
+                if self.game.current_board[i] == -1:
+                    pygame.draw.circle(screen, 'black', self.board_coordinates[i], 60)
+                elif self.game.current_board[i] == 1:
+                    pygame.draw.circle(screen, 'brown', self.board_coordinates[i], 60)
 
     def handle_event(self, event):
         """ Passes the event to all the clickable objects on the screen. """
@@ -457,7 +488,7 @@ class FanScreen(Screen):
 
     def new_game(self):
         """ Callback for new game button. """
-        pass
+        self.game = GameFanorona(self.player1, self.player2)
 
     def login_move(self):
         """ Callback for move button. """
@@ -471,7 +502,7 @@ class FanScreen(Screen):
         """ Callback for help button. Current issue is that if you press this button in the middle of
         a game than you loose the game. After going back your at the start screen again. This will be fixed later"""
         self.app.active_screen = FanoronaHelpScreen(self.app, self.player1, self.player2,
-                                                    self.previous_screen, self.opponent)
+                                                    self.previous_screen, self.opponent, self.game)
 
     def back(self):
         """ Callback for back button. """
@@ -484,13 +515,14 @@ class FanScreen(Screen):
 class FanoronaHelpScreen(Screen):
     """ This class represents the help window for the fanorona game. """
 
-    def __init__(self, app, player1, player2, previous_screen, opponent):
+    def __init__(self, app, player1, player2, previous_screen, opponent, game):
         super().__init__(app)
         # Remember variables of the screen before
         self.player1 = player1
         self.player2 = player2
         self.previous_screen = previous_screen
         self.opponent = opponent
+        self.game = game
         # Font
         self.font = pygame.font.Font(None, 30)
         # OK button
@@ -513,7 +545,7 @@ class FanoronaHelpScreen(Screen):
                  True, 'black', (800, 300), self.font),
             Text('-> You can capture a piece by moving towards it or away from it, but not both',
                  True, 'black', (800, 350), self.font),
-            Text('-> All the enemy pieces in this line will then be removed',
+            Text('-> All the enemy pieces in this line up to the next free node will then be removed',
                  True, 'black', (800, 400), self.font),
             Text('-> You have to capture a piece if possible',
                  True, 'black', (800, 450), self.font),
@@ -553,4 +585,5 @@ class FanoronaHelpScreen(Screen):
 
     def ok(self):
         """ Callback function for ok button. """
-        self.app.active_screen = FanScreen(self.app, self.player1, self.player2, self.previous_screen, self.opponent)
+        self.app.active_screen = FanScreen(self.app, self.player1, self.player2, self.previous_screen, self.opponent,
+                                           self.game)
