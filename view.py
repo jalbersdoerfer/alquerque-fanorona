@@ -330,6 +330,7 @@ class AlqScreen(Screen):
         self.board_rectangles = [pygame.Rect(i[0]-50, i[1]-50, 100,100) for i in self.board_coordinates]
         # Variable for tracking if there is a game at the moment (None by default)
         self.game = None
+        self.move_path = []
 
 
     def draw(self, screen):
@@ -349,13 +350,15 @@ class AlqScreen(Screen):
             text.draw(screen)
         # Draw blue rectangle around the help box
         pygame.draw.rect(screen, 'blue', (1780, 30, 660, 600), 2)
-        # If there is a game draw the player rectangle and the current board
+        # If there is a game draw the player rectangle, the current board and the move path
         if not (self.game is None):
             # Draw player rectangle
             utils.draw_player_rectangle(screen, self.player1, self.player1_text,
                                         self.player2_text, self.game, 1200)
             # Draw board
             utils.draw_board(screen, self.board_coordinates, self.game)
+            # Draw move path
+            utils.draw_move_path(screen, self.move_path, self.board_coordinates)
 
     def handle_event(self, event):
         """ Passes the event to all the clickable objects on the screen. """
@@ -364,10 +367,16 @@ class AlqScreen(Screen):
             button.handle_event(event)
         # Check if user clicked on a checker cell and add the cell ID to the move path. Also check if the
         # cell was already clicked to make sure no cell gets added twice to the move path
+        pressed_cell_id = utils.check_if_any_cell_is_pressed(self.board_rectangles)
+        if (pressed_cell_id != -1) and (not (pressed_cell_id in self.move_path)):
+            self.move_path.append(pressed_cell_id)
 
     def new_game(self):
         """ Callback for new game button. """
+        # Create a new game
         self.game = GameAlquerque(self.player1, self.player2)
+        # Empty the move path
+        self.move_path = []
 
     def login_move(self):
         """ Callback for move button. """
@@ -450,6 +459,7 @@ class FanScreen(Screen):
         # Create the board rectangles: i[0]-50 and i[1]-50 makes sure the coordinates represent the center
         self.board_rectangles = [pygame.Rect(i[0] - 50, i[1] - 50, 100, 100) for i in self.board_coordinates]
         self.game = game
+        self.move_path = []
 
 
     def draw(self, screen):
@@ -464,23 +474,33 @@ class FanScreen(Screen):
         # Buttons
         for button in self.buttons:
             button.draw(screen)
-        # If there is a game draw the player rectangle and the current board
+        # If there is a game draw the player rectangle, the current board and the move path
         if not (self.game is None):
             # Draw player rectangle
             utils.draw_player_rectangle(screen, self.player1, self.player1_text,
                                         self.player2_text, self.game, 2010)
             # Draw board
             utils.draw_board(screen, self.board_coordinates, self.game)
+            # Draw move path
+            utils.draw_move_path(screen, self.move_path, self.board_coordinates)
 
     def handle_event(self, event):
         """ Passes the event to all the clickable objects on the screen. """
         # Buttons
         for button in self.buttons:
             button.handle_event(event)
+        # Check if user clicked on a checker cell and add the cell ID to the move path. Also check if the
+        # cell was already clicked to make sure no cell gets added twice to the move path
+        pressed_cell_id = utils.check_if_any_cell_is_pressed(self.board_rectangles)
+        if (pressed_cell_id != -1) and (not (pressed_cell_id in self.move_path)):
+            self.move_path.append(pressed_cell_id)
 
     def new_game(self):
         """ Callback for new game button. """
+        # Create a new game
         self.game = GameFanorona(self.player1, self.player2)
+        # Empty the move path
+        self.move_path = []
 
     def login_move(self):
         """ Callback for move button. """
