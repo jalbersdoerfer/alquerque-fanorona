@@ -1,4 +1,6 @@
 import pygame
+
+import utils
 from button import Button
 from fanorona import GameFanorona
 from player import Player
@@ -350,22 +352,18 @@ class AlqScreen(Screen):
         # If there is a game draw the player rectangle and the current board
         if not (self.game is None):
             # Draw player rectangle
-            if self.game.current_player == self.player1:
-                pygame.draw.rect(screen, 'green', self.player1_text.get_rect(topleft=(1200,1000)),3)
-            else:
-                pygame.draw.rect(screen, 'green', self.player1_text.get_rect(topleft=(1200,150)), 3)
+            utils.draw_player_rectangle(screen, self.player1, self.player1_text,
+                                        self.player2_text, self.game, 1200)
             # Draw board
-            for i in range(len(self.board_coordinates)):
-                if self.game.current_board[i] == -1:
-                    pygame.draw.circle(screen, 'black', self.board_coordinates[i], 60)
-                elif self.game.current_board[i] == 1:
-                    pygame.draw.circle(screen, 'brown', self.board_coordinates[i], 60)
+            utils.draw_board(screen, self.board_coordinates, self.game)
 
     def handle_event(self, event):
         """ Passes the event to all the clickable objects on the screen. """
-        # Buttons
+        # Check if button was pressed
         for button in self.buttons:
             button.handle_event(event)
+        # Check if user clicked on a checker cell and add the cell ID to the move path. Also check if the
+        # cell was already clicked to make sure no cell gets added twice to the move path
 
     def new_game(self):
         """ Callback for new game button. """
@@ -469,16 +467,10 @@ class FanScreen(Screen):
         # If there is a game draw the player rectangle and the current board
         if not (self.game is None):
             # Draw player rectangle
-            if self.game.current_player == self.player1:
-                pygame.draw.rect(screen, 'green', self.player1_text.get_rect(topleft=(2010, 1000)), 3)
-            else:
-                pygame.draw.rect(screen, 'green', self.player1_text.get_rect(topleft=(2010, 150)), 3)
+            utils.draw_player_rectangle(screen, self.player1, self.player1_text,
+                                        self.player2_text, self.game, 2010)
             # Draw board
-            for i in range(len(self.board_coordinates)):
-                if self.game.current_board[i] == -1:
-                    pygame.draw.circle(screen, 'black', self.board_coordinates[i], 60)
-                elif self.game.current_board[i] == 1:
-                    pygame.draw.circle(screen, 'brown', self.board_coordinates[i], 60)
+            utils.draw_board(screen, self.board_coordinates, self.game)
 
     def handle_event(self, event):
         """ Passes the event to all the clickable objects on the screen. """
