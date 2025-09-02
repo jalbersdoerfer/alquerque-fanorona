@@ -1,4 +1,5 @@
-import utils
+from Utilities import utils
+
 
 class GameAlquerque:
     """ This class manages the alquerque game logic. """

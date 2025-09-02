@@ -1,10 +1,10 @@
 import pygame
 
-import utils
-from button import Button
+from Utilities import utils
+from Utilities.button import Button
 from fanorona import GameFanorona
 from player import Player
-from text import Text
+from Utilities.text import Text
 from alquerque import GameAlquerque
 
 
@@ -380,7 +380,7 @@ class AlqScreen(Screen):
             # If a move was made animate the move
             if self.animating:
                 utils.draw_animation_board_alq(screen, self.current_board, self.board_coordinates,
-                                           self.move_path, self.animation_progress)
+                                               self.move_path, self.animation_progress)
                 # Draw player rectangle
                 utils.draw_player_rectangle(screen, self.player1_text,
                                             self.player2_text, self.game, 1200)
@@ -630,7 +630,7 @@ class FanScreen(Screen):
                                                self.move_path, self.animation_progress, self.removers)
                 # Draw player rectangle
                 utils.draw_player_rectangle(screen, self.player1_text,
-                                        self.player2_text, self.game, 2010)
+                                            self.player2_text, self.game, 2010)
             else:
                 # Draw board
                 utils.draw_board(screen, self.board_coordinates, self.game)
