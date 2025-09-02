@@ -150,8 +150,8 @@ class ChooseModeScreen(Screen):
     def choose_human(self):
         """ Callback for human button. """
         # Create Players for the game
-        player1 = Player('Human')
-        player2 = Player('Human')
+        player1 = Player('Human', 'Player1')
+        player2 = Player('Human', 'Player2')
         if self.selected_game == 'alq':
             self.app.active_screen = AlqScreen(self.app, player1, player2, 'chooseMode', 'human')
         else:
@@ -224,8 +224,8 @@ class ChooseColorScreen(Screen):
     def choose_red(self):
         """ Callback for choose red button. """
         # Create Players
-        player1 = Player('Human')
-        player2 = Player(self.selected_ai)
+        player1 = Player('Human', 'Player1')
+        player2 = Player(self.selected_ai, 'Player2')
         if self.selected_game == 'alq':
             self.app.active_screen = AlqScreen(self.app, player1, player2,
                                                'chooseColor', self.selected_ai)
@@ -237,8 +237,8 @@ class ChooseColorScreen(Screen):
     def choose_black(self):
         """ Callback for choose black button. """
         # Create Players
-        player1 = Player(self.selected_ai)
-        player2 = Player('Human')
+        player1 = Player(self.selected_ai, 'Player1')
+        player2 = Player('Human', 'Player2')
         if self.selected_game == 'alq':
             self.app.active_screen = AlqScreen(self.app, player1, player2,
                                                'chooseColor', self.selected_ai)
@@ -330,8 +330,33 @@ class AlqScreen(Screen):
         self.board_rectangles = [pygame.Rect(i[0]-50, i[1]-50, 100,100) for i in self.board_coordinates]
         # Variable for tracking if there is a game at the moment (None by default)
         self.game = None
+        # Variable to track the clicked move by the player
         self.move_path = []
+        # Variable for the current_board in the view
+        self.current_board = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        # Variable to check if an animation is running
+        self.animating = False
+        # Variable for tracking if the game is over
+        self.draw_game_over_animation = False
+        # Variable for checking if move is legal
+        self.illegal_move = False
+        # The animation horizon determines how long the animation should go (e.g. 3 if the move_path is 3)
+        self.animation_horizon = 0
+        # The animation progress determines how far the animation is already
+        self.animation_progress = 0
+        # The animation speed determines the speed of the animation.
+        self.animation_speed = 0.01
 
+    def reset_settings(self):
+        self.game = GameAlquerque(self.player1, self.player2)
+        self.move_path = []
+        self.current_board = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        self.animating = False
+        self.draw_game_over_animation = False
+        self.illegal_move = False
+        self.animation_horizon = 0
+        self.animation_progress = 0
+        self.animation_speed = 0.02
 
     def draw(self, screen):
         """ For description see super class. """
@@ -350,37 +375,127 @@ class AlqScreen(Screen):
             text.draw(screen)
         # Draw blue rectangle around the help box
         pygame.draw.rect(screen, 'blue', (1780, 30, 660, 600), 2)
-        # If there is a game draw the player rectangle, the current board and the move path
+        # Check if there is a game
         if not (self.game is None):
-            # Draw player rectangle
-            utils.draw_player_rectangle(screen, self.player1, self.player1_text,
-                                        self.player2_text, self.game, 1200)
-            # Draw board
-            utils.draw_board(screen, self.board_coordinates, self.game)
-            # Draw move path
-            utils.draw_move_path(screen, self.move_path, self.board_coordinates)
+            # If a move was made animate the move
+            if self.animating:
+                utils.draw_animation_board_alq(screen, self.current_board, self.board_coordinates,
+                                           self.move_path, self.animation_progress)
+                # Draw player rectangle
+                utils.draw_player_rectangle(screen, self.player1_text,
+                                            self.player2_text, self.game, 1200)
+            else:
+                # Draw board
+                utils.draw_board(screen, self.board_coordinates, self.game)
+                # If the game is over draw the game over animation
+                if self.draw_game_over_animation:
+                    utils.draw_game_over_rec(screen, self.game.winner.player_name, 'alq')
+                else:
+                    # Draw player rectangle
+                    utils.draw_player_rectangle(screen, self.player1_text,
+                                                self.player2_text, self.game, 1200)
+                    # Draw move path
+                    utils.draw_move_path(screen, self.move_path, self.board_coordinates)
+                    # If illegal move is true and move path is empty draw the illegal move rectangle
+                    if self.illegal_move and (self.move_path == []):
+                        utils.draw_illegal_move_rec(screen, 'alq')
+
 
     def handle_event(self, event):
         """ Passes the event to all the clickable objects on the screen. """
-        # Check if button was pressed
-        for button in self.buttons:
-            button.handle_event(event)
-        # Check if user clicked on a checker cell and add the cell ID to the move path. Also check if the
-        # cell was already clicked to make sure no cell gets added twice to the move path
-        pressed_cell_id = utils.check_if_any_cell_is_pressed(self.board_rectangles)
-        if (pressed_cell_id != -1) and (not (pressed_cell_id in self.move_path)):
-            self.move_path.append(pressed_cell_id)
+        # If animating is true then ignore all events
+        if self.animating:
+            pass
+        else:
+            # Check if button was pressed
+            for button in self.buttons:
+                button.handle_event(event)
+            # Check if user clicked on a checker cell and add the cell ID to the move path. Also check if the
+            # cell was already clicked to make sure no cell gets added twice to the move path
+            pressed_cell_id = utils.check_if_any_cell_is_pressed(self.board_rectangles)
+            if (pressed_cell_id != -1) and (not (pressed_cell_id in self.move_path)):
+                self.move_path.append(pressed_cell_id)
+
+    def update(self):
+        """ Updates the game logic and makes the animation. """
+        # only do something if there is a game
+        if not (self.game is None):
+            # check if game is over
+            if self.game.game_over and (self.animating == False):
+                self.draw_game_over_animation = True
+            else:
+                # If the current board in game is different from the current board in view a new move was made
+                if self.current_board != self.game.current_board:
+                    self.animating = True
+                    # If animation is complete reset the variables
+                    if self.animation_progress >= self.animation_horizon:
+                        self.animating = False
+                        self.animation_horizon = 0
+                        self.animation_progress = 0
+                        self.current_board = self.game.current_board
+                        self.game.change_current_player()
+                        self.move_path = []
+                        # now check if the next player is an AI. If so get the move and set the animation
+                        if ((self.game.current_player.player_type in ['Random-AI', 'MCTS-AI'])
+                                and (self.game.game_over == False)):
+                            # Get the turn
+                            if self.game.current_player == self.player1:
+                                turn = 1
+                            else:
+                                turn = -1
+                            ai_move = self.game.current_player.get_ai_move_alq(self.game, turn)
+                            self.move_path = ai_move
+                            if self.game.check_move(ai_move):
+                                self.illegal_move = False
+                                self.animation_horizon = len(ai_move) - 1
+                                self.animation_progress = 0
+                                self.animating = True
+                    else:
+                        self.animating = True
+                        self.animation_progress = self.animation_progress + self.animation_speed
+                else:
+                    self.animating = False
+
 
     def new_game(self):
         """ Callback for new game button. """
-        # Create a new game
-        self.game = GameAlquerque(self.player1, self.player2)
-        # Empty the move path
-        self.move_path = []
+        # Reset the global variables
+        self.reset_settings()
+        # If player1 is an AI make the first AI-move instantly
+        if self.player1.player_type in ['Random-AI', 'MCTS-AI']:
+            ai_move = self.player1.get_ai_move_alq(self.game, 1)
+            self.move_path = ai_move
+            # Check the AI-move and update the board in game
+            if self.game.check_move(ai_move):
+                self.illegal_move = False
+                self.animation_horizon = len(ai_move) - 1
+                self.animation_progress = 0
+            else:
+                self.illegal_move = True
+                self.move_path = []
+
+
 
     def login_move(self):
         """ Callback for move button. """
-        pass
+        # If there is a game then give the current move to the game
+        if not (self.game is None):
+            # Check if move is legal. if not print the illegal move rectangle
+            if self.game.check_move(self.move_path):
+                # If the move was legal the game gets the new move and updates the board
+                self.game.current_move = self.move_path
+                self.illegal_move = False
+                # since now an animation is to be made set the variables
+                # the animation determines how long the animation should be running (len of moves to animate)
+                self.animation_horizon = len(self.move_path) - 1
+                # set the animation progress to 0
+                self.animation_progress = 0
+                self.animating = True
+            else:
+                self.illegal_move = True
+                self.move_path = []
+        else:
+            pass
 
     def back(self):
         """ Callback for back button. """
@@ -458,9 +573,42 @@ class FanScreen(Screen):
                               (1465, 1060), (1695, 1060), (1930, 1060)]
         # Create the board rectangles: i[0]-50 and i[1]-50 makes sure the coordinates represent the center
         self.board_rectangles = [pygame.Rect(i[0] - 50, i[1] - 50, 100, 100) for i in self.board_coordinates]
+        # Variable for tracking if there is a game at the moment
         self.game = game
+        # Variable to track the clicked move by the player
         self.move_path = []
+        # Variable for the current_board in the view
+        self.current_board = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 0,
+                              -1, 1, -1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        # Variable to check if an animation is running
+        self.animating = False
+        # Variable for tracking if the game is over
+        self.draw_game_over_animation = False
+        # Variable for checking if move is legal
+        self.illegal_move = False
+        # The animation horizon determines how long the animation should go (e.g. 3 if the move_path is 3)
+        self.animation_horizon = 0
+        # The animation progress determines how far the animation is already
+        self.animation_progress = 0
+        # The animation speed determines the speed of the animation.
+        self.animation_speed = 0.01
+        # Remembers the removing stones for the printing of the move
+        self.removers = []
+        # Track if an AI-move was animated
+        self.ai_animating = False
 
+    def reset_settings(self):
+        self.game = GameFanorona(self.player1, self.player2)
+        self.move_path = []
+        self.current_board = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 0,
+                              -1, 1, -1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        self.animating = False
+        self.draw_game_over_animation = False
+        self.illegal_move = False
+        self.animation_horizon = 0
+        self.animation_progress = 0
+        self.animation_speed = 0.01
+        self.removers = []
 
     def draw(self, screen):
         """ For description see super class. """
@@ -474,45 +622,156 @@ class FanScreen(Screen):
         # Buttons
         for button in self.buttons:
             button.draw(screen)
-        # If there is a game draw the player rectangle, the current board and the move path
+        # Check if there is a game
         if not (self.game is None):
-            # Draw player rectangle
-            utils.draw_player_rectangle(screen, self.player1, self.player1_text,
+            # If a move was made animate the move
+            if self.animating:
+                utils.draw_animation_board_fan(screen, self.current_board, self.board_coordinates,
+                                               self.move_path, self.animation_progress, self.removers)
+                # Draw player rectangle
+                utils.draw_player_rectangle(screen, self.player1_text,
                                         self.player2_text, self.game, 2010)
-            # Draw board
-            utils.draw_board(screen, self.board_coordinates, self.game)
-            # Draw move path
-            utils.draw_move_path(screen, self.move_path, self.board_coordinates)
+            else:
+                # Draw board
+                utils.draw_board(screen, self.board_coordinates, self.game)
+                # If the game is over draw the game over animation
+                if self.draw_game_over_animation:
+                    utils.draw_game_over_rec(screen, self.game.winner.player_name, 'fan')
+                else:
+                    # Draw player rectangle
+                    utils.draw_player_rectangle(screen, self.player1_text,
+                                                self.player2_text, self.game, 2010)
+                    # Draw move path
+                    utils.draw_move_path(screen, self.move_path, self.board_coordinates)
+                    # If illegal move is true and move_path is empty draw the illegal move rectangle
+                    if self.illegal_move and (self.move_path == []):
+                        utils.draw_illegal_move_rec(screen, 'fan')
 
     def handle_event(self, event):
         """ Passes the event to all the clickable objects on the screen. """
-        # Buttons
-        for button in self.buttons:
-            button.handle_event(event)
-        # Check if user clicked on a checker cell and add the cell ID to the move path. Also check if the
-        # cell was already clicked to make sure no cell gets added twice to the move path
-        pressed_cell_id = utils.check_if_any_cell_is_pressed(self.board_rectangles)
-        if (pressed_cell_id != -1) and (not (pressed_cell_id in self.move_path)):
-            self.move_path.append(pressed_cell_id)
+        # If animating is true then ignore all events
+        if self.animating:
+            pass
+        else:
+        # Check if button was pressed
+            for button in self.buttons:
+                button.handle_event(event)
+            # Check if user clicked on a checker cell and add the cell ID to the move path. Also check if the
+            # cell was already clicked to make sure no cell gets added twice to the move path
+            pressed_cell_id = utils.check_if_any_cell_is_pressed(self.board_rectangles)
+            if (pressed_cell_id != -1) and (not (pressed_cell_id in self.move_path)):
+                self.move_path.append(pressed_cell_id)
+
+    def update(self):
+        """ Updates the game logic and makes the animation. """
+        # only do something if there is a game
+        if not (self.game is None):
+            # check if game is over
+            if self.game.game_over and (self.animating == False):
+                self.draw_game_over_animation = True
+            else:
+                # If the current board in game is different from the current board in view a new move was made
+                if self.current_board != self.game.current_board:
+                    self.animating = True
+                    # If animation is complete reset the variables
+                    if self.animation_progress >= self.animation_horizon:
+                        # If there was an ai-move was animated change the players after the animation
+                        if self.ai_animating:
+                            self.game.change_current_player()
+                            self.ai_animating = False
+                        self.animating = False
+                        self.animation_horizon = 0
+                        self.animation_progress = 0
+                        self.current_board = self.game.current_board
+                        self.move_path = []
+                    else:
+                        self.animating = True
+                        self.animation_progress = self.animation_progress + self.animation_speed
+                else:
+                    self.animating = False
 
     def new_game(self):
         """ Callback for new game button. """
-        # Create a new game
-        self.game = GameFanorona(self.player1, self.player2)
-        # Empty the move path
-        self.move_path = []
+        # Reset the global variables
+        self.reset_settings()
+        # If player1 is an AI make the first AI-move instantly
+        if self.player1.player_type in ['Random-AI', 'MCTS-AI']:
+            ai_board, ai_path, ai_removers = self.player1.get_ai_move_fan(self.game, 1)
+            self.game.current_board = ai_board
+            self.move_path = ai_path
+            self.removers = ai_removers
+            self.illegal_move = False
+            self.animation_horizon = len(ai_path) - 1
+            self.animation_progress = 0
+            self.ai_animating = True
 
     def login_move(self):
         """ Callback for move button. """
-        pass
+        # If there is a game then give the current move to the game
+        if not (self.game is None):
+            # Check if move is a legal. If so it updates the board and returns True,
+            # if not print the illegal move rectangle
+            if self.game.is_legal_continuation(self.move_path):
+                self.illegal_move = False
+                # since now an animation is to be made set the variables
+                # the animation determines how long the animation should be running (len of moves to animate)
+                self.animation_horizon = 1
+                # set the animation progress to 0
+                self.animation_progress = 0
+                self.animating = True
+                # separate the move from the removers
+                move = self.move_path[:2]
+                self.removers = [self.move_path[2:]]
+                self.move_path = move
+            else:
+                self.illegal_move = True
+                self.move_path = []
+        else:
+            pass
+
 
     def end_turn(self):
         """ Callback for done button. """
-        pass
+        # If there is a game and a player has already made a move than you can end your turn
+        if not (self.game is None):
+            if self.game.is_moved:
+                # Reset the help variables
+                self.game.forbidden_fields = []
+                self.game.is_moved = False
+                self.game.moving_piece_index = None
+                self.game.change_current_player()
+                self.illegal_move = False
+                # now check if the next player is an AI. If so get the move and set the animation
+                if ((self.game.current_player.player_type in ['Random-AI', 'MCTS-AI'])
+                        and (self.game.game_over == False)):
+                    # Get the turn
+                    if self.game.current_player == self.player1:
+                        turn = 1
+                    else:
+                        turn = -1
+                    ai_board, ai_path, ai_removers= self.game.current_player.get_ai_move_fan(self.game, turn)
+                    self.move_path = ai_path
+                    self.removers = ai_removers
+                    self.game.current_board = ai_board
+                    # check if ai-move is a winning move
+                    if not ((1 in self.game.current_board) and (-1 in self.game.current_board)):
+                        self.game.game_over = True
+                        if sum(self.game.current_board) > 0:
+                            self.game.winner = self.player1
+                        else:
+                            self.game.winner = self.player2
+                    self.illegal_move = False
+                    self.animation_horizon = len(ai_path) - 1
+                    self.animation_progress = 0
+                    self.animating = True
+                    self.ai_animating = True
+            else:
+                pass
+        else:
+            pass
 
     def help_box(self):
-        """ Callback for help button. Current issue is that if you press this button in the middle of
-        a game than you loose the game. After going back your at the start screen again. This will be fixed later"""
+        """ Callback for help button. """
         self.app.active_screen = FanoronaHelpScreen(self.app, self.player1, self.player2,
                                                     self.previous_screen, self.opponent, self.game)
 
