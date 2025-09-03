@@ -7,7 +7,7 @@ It implements the board games **Alquerque** and **Fanorona** with two game modes
 - **Player vs. Player** on the same computer  
 - **Player vs. AI** with two different AI opponents:
   - **Random Move AI** – selects random moves (baseline, very weak)  
-  - **Monte Carlo Tree Search (MCTS) AI** – a strong, heuristic-free AI that evaluates moves through simulations
+  - **Monte Carlo Tree Search (MCTS) AI** – a strong, heuristic AI that evaluates moves through simulations
 
 ---
 
