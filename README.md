@@ -46,3 +46,24 @@ Main files of the project:
 3. Run the application:
    `python main.py`
 
+---
+
+## Example Screenshots
+Main Menu
+![Main Menu](pictures/menu.png)
+
+Game Mode
+![Game Mode](pictures/game_mode.png)
+
+Alquerque Gameplay
+![Alquerque](pictures/alq_gameplay.png)
+
+Fanorona Gameplay
+![Fanorona](pictures/fan_gameplay.png)
+
+MCTS-Winning
+![MCTS Winning](pictures/fan_winning.png)
+
+
+
+
